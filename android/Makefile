@@ -65,11 +65,12 @@ CONFIGURE_ARGS := --host=$(TRIPLET) --prefix=$(OC_SYSROOT) \
 		  CFLAGS="$(EXTRA_CFLAGS)"
 
 SOURCE_LIST = $(LIBXML2_SRC)/configure $(GMP_SRC)/configure \
-	$(NETTLE_SRC)/configure $(GNUTLS_SRC)/configure \
+	$(NETTLE_SRC)/configure $(LIBTASN1_SRC)/configure \
+	$(GNUTLS_SRC)/configure \
 	$(STOKEN_SRC)/configure \
 	$(LZ4_DIR)/Makefile
 
-PKG_LIST := LIBXML2 GMP NETTLE GNUTLS STOKEN LZ4
+PKG_LIST := LIBXML2 GMP NETTLE LIBTASN1 GNUTLS STOKEN LZ4
 
 MIRROR_TEST_TARGETS := $(addprefix mirror-test-,$(PKG_LIST))
 
@@ -91,9 +92,9 @@ $(OC_SYSROOT):
 # Build libxml2 with minimal configuration for OpenConnect
 #
 # http://xmlsoft.org/news.html
-LIBXML2_VER := 2.14.5
+LIBXML2_VER := 2.15.4
 LIBXML2_TAR := libxml2-$(LIBXML2_VER).tar.xz
-LIBXML2_SHA := 03d006f3537616833c16c53addcdc32a0eb20e55443cba4038307e3fa7d8d44b
+LIBXML2_SHA := 98087fd181d9070724f3fbc65c7377db03038eb92bd882374daff44940138821
 LIBXML2_SRC := sources/libxml2-$(LIBXML2_VER)
 LIBXML2_BUILD := $(TRIPLET)/libxml2
 
@@ -212,12 +213,47 @@ nettle: $(NETTLE_DEPS)
 
 #####################################################################
 #
+# Build libtasn1
+#
+# https://ftp.gnu.org/gnu/libtasn1/
+LIBTASN1_VER := 4.21.0
+LIBTASN1_TAR := libtasn1-$(LIBTASN1_VER).tar.gz
+LIBTASN1_SHA := 1d8a444a223cc5464240777346e125de51d8e6abf0b8bac742ac84609167dc87
+LIBTASN1_SRC := sources/libtasn1-$(LIBTASN1_VER)
+LIBTASN1_BUILD := $(TRIPLET)/libtasn1
+
+$(LIBTASN1_TAR):
+	$(FETCH) $@ $(LIBTASN1_SHA)
+
+$(LIBTASN1_SRC)/configure: $(LIBTASN1_TAR)
+	mkdir -p sources
+	tar xfz $< -C sources
+	touch $@
+
+$(LIBTASN1_BUILD)/Makefile: $(OC_SYSROOT) $(LIBTASN1_SRC)/configure
+	mkdir -p $(LIBTASN1_BUILD)
+	cd $(LIBTASN1_BUILD) && ../../$(LIBTASN1_SRC)/configure $(CONFIGURE_ARGS) \
+		--disable-doc --disable-valgrind-tests
+
+$(LIBTASN1_BUILD)/lib/libtasn1.la: $(LIBTASN1_BUILD)/Makefile
+	$(MAKE) -C $(LIBTASN1_BUILD)/lib
+
+$(OC_SYSROOT)/lib/libtasn1.la: $(LIBTASN1_BUILD)/lib/libtasn1.la
+	$(MAKEINSTALL) -C $(LIBTASN1_BUILD)/lib install
+
+LIBTASN1_DEPS := $(OC_SYSROOT)/lib/libtasn1.la
+
+libtasn1: $(LIBTASN1_DEPS)
+
+
+#####################################################################
+#
 # Build GnuTLS
 #
 # https://www.gnutls.org/download.html
-GNUTLS_VER := 3.7.11
+GNUTLS_VER := 3.8.14
 GNUTLS_TAR := gnutls-$(GNUTLS_VER).tar.xz
-GNUTLS_SHA := 90e337504031ef7d3077ab1a52ca8bac9b2f72bc454c95365a1cd1e0e81e06e9
+GNUTLS_SHA := 7e2d258071f5db9620aa7ff34259331d004f7beafa3eb18560cfaf60acfbf02a
 GNUTLS_SRC := sources/gnutls-$(GNUTLS_VER)
 GNUTLS_BUILD := $(TRIPLET)/gnutls
 
@@ -229,19 +265,20 @@ $(GNUTLS_SRC)/configure: $(GNUTLS_TAR)
 	xz -d < $< | tar xf - -C sources
 	touch $@
 
-$(GNUTLS_BUILD)/Makefile: $(OC_SYSROOT) $(GNUTLS_SRC)/configure $(NETTLE_DEPS)
+$(GNUTLS_BUILD)/Makefile: $(OC_SYSROOT) $(GNUTLS_SRC)/configure $(NETTLE_DEPS) \
+		$(LIBTASN1_DEPS)
 	mkdir -p $(GNUTLS_BUILD)
 	# ac_cv_func_*alloc_0_nonnull: malloc(0) returns a non-null value, as tested on
 	# arm64 target; however, GnuTLS fails to check for this.
 	cd $(GNUTLS_BUILD) && ../../$(GNUTLS_SRC)/configure $(CONFIGURE_ARGS) \
 		AUTOGEN=/bin/false \
-		--disable-threads --disable-tests --disable-nls \
+		--disable-tests --disable-nls \
 		--disable-doc --disable-openssl-compatibility --disable-cxx \
 		--disable-openssl-compatibility --disable-tools \
-		--disable-anon-authentication --with-included-libtasn1 \
+		--disable-anon-authentication \
 		--enable-psk-authentication --disable-srp-authentication \
 		--disable-dtls-srtp-support  --enable-dhe --enable-ecdhe \
-		--with-included-unistring --without-p11-kit --disable-guile \
+		--with-included-unistring --without-p11-kit \
 		ac_cv_func_malloc_0_nonnull=yes ac_cv_func_realloc_0_nonnull=yes \
 
 $(GNUTLS_BUILD)/lib/libgnutls.la: $(GNUTLS_BUILD)/Makefile
