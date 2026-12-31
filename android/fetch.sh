@@ -17,7 +17,7 @@
 
 set -e
 
-libxml2_MIRROR_0=https://download.gnome.org/sources/libxml2/2.14
+libxml2_MIRROR_0=https://download.gnome.org/sources/libxml2/2.15
 
 gmp_MIRROR_0=http://ftp.gnu.org/gnu/gmp
 gmp_MIRROR_1=https://gmplib.org/download/gmp
@@ -27,9 +27,11 @@ nettle_MIRROR_0=http://www.lysator.liu.se/~nisse/archive
 nettle_MIRROR_1=http://ftp.gnu.org/gnu/nettle
 nettle_MIRROR_2=http://gd.tuwien.ac.at/gnu/gnusrc/nettle
 
-gnutls_MIRROR_0=https://www.gnupg.org/ftp/gcrypt/gnutls/v3.7
-gnutls_MIRROR_1=http://ftp.heanet.ie/mirrors/ftp.gnupg.org/gcrypt/gnutls/v3.7
-gnutls_MIRROR_2=http://gd.tuwien.ac.at/pub/gnupg/gnutls/v3.7
+libtasn1_MIRROR_0=https://ftp.gnu.org/gnu/libtasn1
+libtasn1_MIRROR_1=http://www.mirrorservice.org/sites/ftp.gnu.org/gnu/libtasn1
+
+gnutls_MIRROR_0=https://www.gnupg.org/ftp/gcrypt/gnutls/v3.8
+gnutls_MIRROR_1=https://mirrors.dotsrc.org/gcrypt/gnutls/v3.8
 
 stoken_MIRROR_0=https://github.com/stoken-dev/stoken/archive/refs/tags
 
