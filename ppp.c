@@ -1562,7 +1562,7 @@ int ppp_start_tcp_mainloop(struct openconnect_info *vpninfo)
 {
 	int timeout = 0;
 
-	return ppp_mainloop(vpninfo, 0, &vpninfo->ssl_times, &timeout, 1);
+	return handle_state_transition(vpninfo, 0, &vpninfo->ssl_times, &timeout);
 }
 
 int ppp_tcp_mainloop(struct openconnect_info *vpninfo, int *timeout, int readable)

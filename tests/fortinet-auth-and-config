@@ -97,9 +97,15 @@ echo "Resetting fake server to default configuration."
 curl -sk $SERVURL/CONFIGURE -d ''
 
 echo -n "Authenticating with username/password, then proceeding to tunnel stage... "
-echo "test" | $CLIENT $SERVURL >/dev/null 2>&1
-test $? = 2 || # what OpenConnect returns when server rejects cookie upon tunnel connection, as the fake server does
+echo "test" | $CLIENT $SERVURL >$LOGFILE 2>&1
+RET=$?
+if test $RET != 2; then # what OpenConnect returns when server rejects cookie upon tunnel connection, as the fake server does
+    echo "failed (exit status $RET)"
+    echo "===== START openconnect log ====="
+    cat $LOGFILE
+    echo "===== END openconnect log ====="
     fail $PID "Something went wrong in fake Fortinet server (other than the expected rejection of cookie)"
+fi
 
 echo ok
 
